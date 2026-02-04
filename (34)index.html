@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كتالوج المنتجات</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  transition: background 0.5s;
+}
+
+/* رأس الموقع */
+#site-header {
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  position: relative;
+  background: #eee;
+}
+
+#header-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  display: none;
+}
+
+#header-title {
+  position: absolute;
+  width: 100%;
+  text-align: center;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 24px;
+  font-weight: bold;
+  color: #111;
+}
+
+/* كرت المنتج أفقياً */
+.product-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid #ccc;
+}
+
+.product-card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+}
+
+.product-name {
+  padding: 5px 0;
+  text-align: center;
+  font-weight: bold;
+}
+
+/* صف الكروت */
+.products-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+/* زر لوحة التحكم */
+#admin-btn {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  background: #111;
+  color: #fff;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 6px;
+  cursor: pointer;
+  z-index: 10001;
+}
+
+/* زر واتساب عائم */
+.whatsapp-btn {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  background: #25D366;
+  color: #fff;
+  padding: 14px 22px;
+  border-radius: 50px;
+  font-weight: bold;
+  box-shadow: 0 8px 20px rgba(0,0,0,.35);
+  text-decoration: none;
+  transition: .3s;
+  z-index: 10000;
+}
+.whatsapp-btn:hover {
+  transform: scale(1.05);
+}
+
+/* مودال تكبير الصورة */
+#img-modal {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.8);
+  justify-content:center;
+  align-items:center;
+  z-index:10000;
+}
+#img-modal img {
+  max-width:90%;
+  max-height:90%;
+  border-radius:10px;
+}
+
+/* نافذة كلمة السر */
+#password-modal {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.7);
+  justify-content:center;
+  align-items:center;
+  z-index:10002;
+}
+#password-modal .modal-content {
+  background:white;
+  padding:20px;
+  border-radius:10px;
+  text-align:center;
+  width:300px;
+}
+
+/* لوحة التحكم */
+#admin-panel {
+  display:none;
+  max-width: 600px;
+  margin: 20px auto;
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 0 15px rgba(0,0,0,0.2);
+  z-index: 10002;
+}
+#admin-panel input, #admin-panel select, #admin-panel button {
+  margin-bottom: 10px;
+  width: 100%;
+}
+</style>
+</head>
+<body>
+
+<!-- زر لوحة التحكم -->
+<div id="admin-btn">لوحة التحكم</div>
+
+<!-- نافذة كلمة السر -->
+<div id="password-modal">
+  <div class="modal-content">
+    <h2 class="font-bold mb-2">أدخل كلمة السر</h2>
+    <input id="modal-pass" type="password" placeholder="كلمة السر" class="border p-2 w-full mb-2">
+    <button onclick="checkPassword()" class="bg-blue-600 text-white px-4 py-2 rounded w-full">دخول</button>
+  </div>
+</div>
+
+<!-- رأس الموقع -->
+<header id="site-header">
+  <img id="header-img" src="" alt="رأس الموقع">
+  <h1 id="header-title">مرحبا بكم</h1>
+</header>
+
+<!-- صفحة الزبون -->
+<main id="products" class="p-4 max-w-6xl mx-auto flex flex-col gap-4"></main>
+
+<!-- زر واتساب عائم -->
+<a class="whatsapp-btn" target="_blank" href="https://wa.me/972595229050">واتساب</a>
+
+<!-- مودال تكبير الصورة -->
+<div id="img-modal" onclick="this.style.display='none'">
+  <img id="modal-img">
+</div>
+
+<!-- لوحة التحكم -->
+<section id="admin-panel">
+  <h2 class="text-xl font-bold mb-4">لوحة التحكم</h2>
+
+  <button onclick="logout()" class="bg-gray-500 text-white px-4 py-2 rounded mb-4">خروج</button>
+
+  <!-- تعديل رأس الموقع -->
+  <h3 class="font-bold mt-4">تغيير رأس الموقع</h3>
+  <input id="header-text" placeholder="نص رأس الموقع">
+  <input type="file" id="header-file" accept="image/*">
+  <label>حرك الصورة:</label>
+  <input type="range" id="header-pos" min="0" max="100" value="50">
+  <button onclick="changeHeader()" class="bg-purple-600 text-white px-4 py-2 rounded mb-2">تغيير</button>
+
+  <!-- تغيير خلفية الموقع -->
+  <h3 class="font-bold mt-4">خلفية الموقع</h3>
+  <input type="color" id="bg-color">
+  <button onclick="changeBG()" class="bg-indigo-600 text-white px-4 py-2 rounded mb-2">تغيير الخلفية</button>
+
+  <!-- إدارة الأقسام -->
+  <h3 class="font-bold mt-4">إدارة الأقسام</h3>
+  <input id="section-name" placeholder="اسم القسم">
+  <button onclick="addSection()" class="bg-green-600 text-white px-4 py-2 rounded mb-2">إضافة قسم</button>
+  <div id="section-list"></div>
+
+  <!-- إضافة منتج -->
+  <h3 class="font-bold mt-4">إضافة منتج</h3>
+  <input id="prod-name" placeholder="اسم المنتج">
+  <select id="product-section"></select>
+  <input type="file" id="prod-img" accept="image/*">
+  <button onclick="addProduct()" class="bg-green-600 text-white px-4 py-2 rounded mb-2">إضافة</button>
+
+  <div id="admin-list" class="mt-4"></div>
+</section>
+
+<script>
+const ADMIN_PASSWORD = "1234";
+let products = [];
+let sections = [];
+
+// فتح نافذة كلمة السر عند الضغط على زر لوحة التحكم
+document.getElementById("admin-btn").addEventListener("click", ()=>{
+  document.getElementById("password-modal").style.display="flex";
+  document.getElementById("modal-pass").value="";
+  document.getElementById("modal-pass").focus();
+});
+
+// التحقق من كلمة السر
+function checkPassword(){
+  const pass = document.getElementById("modal-pass").value;
+  if(pass === ADMIN_PASSWORD){
+    document.getElementById("password-modal").style.display="none";
+    document.getElementById("admin-panel").style.display="block";
+    renderSections();
+  } else alert("كلمة السر خاطئة");
+}
+
+// تسجيل الخروج
+function logout() {
+  document.getElementById("admin-panel").style.display="none";
+}
+
+// تغيير رأس الموقع
+function changeHeader() {
+  const text = document.getElementById("header-text").value;
+  const file = document.getElementById("header-file").files[0];
+  const pos = document.getElementById("header-pos").value;
+  if(text) document.getElementById("header-title").innerText = text;
+  if(file){
+    const reader = new FileReader();
+    reader.onload=e=>{
+      const img = document.getElementById("header-img");
+      img.src = e.target.result;
+      img.style.display="block";
+      img.style.objectPosition = pos + "% 50%";
+    }
+    reader.readAsDataURL(file);
+  } else {
+    document.getElementById("header-img").style.objectPosition = pos + "% 50%";
+  }
+}
+
+// تغيير الخلفية
+function changeBG() {
+  const color = document.getElementById("bg-color").value;
+  document.body.style.background = color;
+}
+
+// إدارة الأقسام
+function addSection() {
+  const name = document.getElementById("section-name").value;
+  if(!name) return alert("أدخل اسم القسم");
+  sections.push({name});
+  renderSections();
+  document.getElementById("section-name").value="";
+}
+
+function renderSections() {
+  const list = document.getElementById("section-list");
+  const select = document.getElementById("product-section");
+  list.innerHTML="";
+  select.innerHTML="<option value=''>اختر القسم</option>";
+  sections.forEach((s,i)=>{
+    list.innerHTML += `<div class="flex justify-between border p-2 mb-1">
+      ${s.name} <button onclick="removeSection(${i})" class="bg-red-600 text-white px-2 rounded">حذف</button>
+    </div>`;
+    select.innerHTML += `<option value="${s.name}">${s.name}</option>`;
+  });
+}
+
+function removeSection(i){
+  sections.splice(i,1);
+  renderSections();
+}
+
+// إدارة المنتجات
+function renderProducts(){
+  const box=document.getElementById("products");
+  box.innerHTML="";
+  let row;
+  products.forEach((p,i)=>{
+    if(i%2===0){
+      row = document.createElement("div");
+      row.className="products-row";
+      box.appendChild(row);
+    }
+    const card = document.createElement("div");
+    card.className="product-card";
+    card.onclick = ()=> openImg(p.img);
+    const img = document.createElement("img");
+    img.src = p.img;
+    const name = document.createElement("div");
+    name.className="product-name";
+    name.innerText = p.name;
+    card.appendChild(img);
+    card.appendChild(name);
+    row.appendChild(card);
+  });
+}
+
+function addProduct(){
+  const name=document.getElementById("prod-name").value;
+  const section=document.getElementById("product-section").value;
+  const file=document.getElementById("prod-img").files[0];
+  if(!name || !file || !section) return alert("أكمل البيانات");
+  const reader=new FileReader();
+  reader.onload=e=>{
+    products.push({name,img:e.target.result,section});
+    renderProducts();
+    renderAdmin();
+  }
+  reader.readAsDataURL(file);
+}
+
+function renderAdmin(){
+  const list=document.getElementById("admin-list");
+  list.innerHTML="";
+  products.forEach((p,i)=>{
+    list.innerHTML += `<div class="border p-2 my-1 flex justify-between">
+      ${p.name} - ${p.section} 
+      <button onclick="removeProduct(${i})" class="bg-red-600 text-white px-2 rounded">حذف</button>
+    </div>`;
+  });
+}
+
+function removeProduct(i){
+  products.splice(i,1);
+  renderProducts();
+  renderAdmin();
+}
+
+// فتح صورة المنتج
+function openImg(src){
+  document.getElementById("modal-img").src = src;
+  document.getElementById("img-modal").style.display = "flex";
+}
+</script>
+</body>
+</html>
